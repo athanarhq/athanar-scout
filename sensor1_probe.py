@@ -90,10 +90,20 @@ def parse_brief(out):
     m = re.search(r"Ciphersuite\s*:\s*(\S+)", out)
     r["cipher_suite"] = m.group(1) if m else None
     m = re.search(r"Negotiated TLS1\.3 group:\s*(\S+)", out)
-    if not m:
+    if m:
+        r["negotiated_group"] = {"prime256v1": "secp256r1",
+                                 "prime384v1": "secp384r1"}.get(m.group(1), m.group(1))
+    else:
         # OpenSSL 3.5 prints "Peer Temp Key:"; 3.0-3.2 print "Server Temp Key:".
-        m = re.search(r"(?:Peer|Server) Temp Key:\s*([A-Za-z0-9_]+)", out)
-    r["negotiated_group"] = m.group(1) if m else None
+        # The line carries the curve as a second field ("ECDH, prime256v1, 256 bits");
+        # capture it — without it the group degrades to a bare "ECDH".
+        m = re.search(r"(?:Peer|Server) Temp Key:\s*([A-Za-z0-9_-]+)(?:,\s*([A-Za-z0-9_-]+))?", out)
+        if m and m.group(1) == "ECDH" and m.group(2):
+            r["negotiated_group"] = {"prime256v1": "secp256r1", "P-256": "secp256r1",
+                                     "prime384v1": "secp384r1", "P-384": "secp384r1",
+                                     "secp521r1": "secp521r1", "P-521": "secp521r1"}.get(m.group(2), "ECDH")
+        else:
+            r["negotiated_group"] = m.group(1) if m else None
     m = re.search(r"Signature type:\s*(.+)", out)
     r["peer_signature"] = m.group(1).strip() if m else None
     m = re.search(r"Verification(?: error)?:\s*(.+)", out)

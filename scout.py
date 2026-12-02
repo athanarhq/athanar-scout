@@ -21,6 +21,7 @@ import argparse, ipaddress, json, os, re, subprocess, sys, uuid
 from datetime import datetime, timezone
 
 HYBRID_GROUPS = ["X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024"]  # RFC 10024
+PQ_GROUPS = HYBRID_GROUPS + ["MLKEM512", "MLKEM768", "MLKEM1024"]
 
 # Group knowledge table. Quantum levels follow CBOM-CROSSWALK.md §3 where present.
 # Rule (crosswalk §2): never fabricate a level for an unclassifiable algorithm —
@@ -170,7 +171,7 @@ def probe(openssl, host, port):
         cert = f_cert.result()
     return {"host": host, "port": port, "display": connect_str(host, port),
             "negotiated": base,
-            "hybrid_supported": bool(forced.get("negotiated_group")),
+            "hybrid_supported": forced.get("negotiated_group") in PQ_GROUPS,
             "certificate": cert}
 
 

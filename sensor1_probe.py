@@ -24,6 +24,7 @@ import argparse, ipaddress, json, re, subprocess, sys
 from datetime import datetime, timezone
 
 HYBRID_GROUPS = ["X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024"]  # RFC 10024
+PQ_GROUPS = HYBRID_GROUPS + ["MLKEM512", "MLKEM768", "MLKEM1024"]
 SHOR_BROKEN_SIG = ("rsa", "ecdsa", "dsa", "ed448", "ed25519")
 OBSOLETE_TLS = ("TLSv1", "TLSv1.1", "TLS 1.0", "TLS 1.1", "SSLv3")
 
@@ -204,7 +205,7 @@ def main():
         base = parse_brief(f_base.result())
         forced = parse_brief(f_forced.result())
         cert = f_cert.result()
-    hybrid_supported = bool(forced.get("negotiated_group"))
+    hybrid_supported = forced.get("negotiated_group") in PQ_GROUPS
 
     result = {
         "target": _connect(host, port),

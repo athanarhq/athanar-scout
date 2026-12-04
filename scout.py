@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Athanar Scout — core build (v0 reference implementation, Athanar, 2026-10-14).
+Athanar Scout — core build (v0.2.0, Athanar, 2026-10-14).
 
 The free lite scanner's engine, per OPEN-SOURCE-STRATEGY.md: point it at TLS
 endpoints; it reports the actually-negotiated key exchange (classical-only vs
@@ -19,6 +19,8 @@ Usage:
 """
 import argparse, ipaddress, json, os, re, subprocess, sys, uuid
 from datetime import datetime, timezone
+
+import evidence_pass
 
 HYBRID_GROUPS = ["X25519MLKEM768", "SecP256r1MLKEM768", "SecP384r1MLKEM1024"]  # RFC 10024
 PQ_GROUPS = HYBRID_GROUPS + ["MLKEM512", "MLKEM768", "MLKEM1024"]
@@ -318,7 +320,7 @@ def build_cbom(res):
             "serialNumber": f"urn:uuid:{uuid.uuid4()}", "version": 1,
             "metadata": {"timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
                          "lifecycles": [{"phase": "discovery"}],
-                         "tools": [{"vendor": "Athanar", "name": "athanar-scout", "version": "0.1.0"}],
+                         "tools": [{"vendor": "Athanar", "name": "athanar-scout", "version": "0.2.0"}],
                          "component": {"type": "application", "bom-ref": "target",
                                        "name": display}},
             "components": comps}
@@ -332,8 +334,21 @@ def process_target(openssl, out, t):
     fn = os.path.join(out, f"{slug(host)}_{port}.cbom.json")
     with open(fn, "w") as f:
         json.dump(cbom, f, indent=2)
+    # 31-questions evidence pass: grade the ACSC/CISA/NSA vendor questions
+    # against this measurement (evidence_pass.py — partial means partial,
+    # and what measurement cannot answer is marked as requiring a human).
+    ep = evidence_pass.build_evidence_pass(res, cbom=cbom, classification=classification)
+    efn = os.path.join(out, f"{slug(host)}_{port}.evidence.json")
+    with open(efn, "w") as f:
+        json.dump(ep, f, indent=2)
+    with open(os.path.join(out, f"{slug(host)}_{port}.evidence.txt"), "w") as f:
+        f.write(evidence_pass.render_text(ep))
+    s = ep["summary"]
     lines = [f"\n== {res['display']} — {classification} — CBOM: {fn}"]
     lines += [f"   • {fd}" for fd in findings]
+    lines.append(f"   • 31-questions evidence pass: {s[evidence_pass.ANSWERED]} answered from "
+                 f"measurement · {s[evidence_pass.PARTIAL]} partial · "
+                 f"{s[evidence_pass.HUMAN]} require a human answer — {efn}")
     return "\n".join(lines)
 
 

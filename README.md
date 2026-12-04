@@ -20,6 +20,13 @@ Dec 31, 2031.
   handshake (the HNDL gap), expired/expiring certificates, obsolete TLS.
 - CBOM emission mapped per the M-26-15 → CycloneDX 1.6 reference crosswalk
   (`docs/CBOM-CROSSWALK.md`), valid against the official schema.
+- **31-questions evidence pass** (v0.2.0): every scan also grades the 31
+  questions from the ASD ACSC / CISA / NSA "Post-quantum questions to ask
+  your vendors" against the measurement — *answered from measurement*,
+  *partial* (with the missing part named), or *requires a human answer*.
+  No overclaiming: most of the 31 are vendor-process questions a TLS probe
+  cannot answer, and the pass says so, question by question, with the
+  probe/CBOM evidence cited field + value wherever measurement speaks.
 - Batch + parallel scanning for estate inventories (`--targets-file`, `--jobs`).
 
 ## Quick start
@@ -32,8 +39,11 @@ python3 scout.py --targets-file targets.txt --jobs 8 --out ./out
 ```
 
 Each target produces one `<host>_<port>.cbom.json` plus a printed classification
-and findings list. `sensor1_probe.py` is the single-target diagnostic version
-with a full JSON evidence record.
+and findings list, and (v0.2.0) a `<host>_<port>.evidence.json` /
+`.evidence.txt` pair grading the 31 vendor questions against the scan.
+`sensor1_probe.py` is the single-target diagnostic version
+with a full JSON evidence record. Saved probe records can be graded after
+the fact with `python3 evidence_pass.py probe-result.json`.
 
 ## Telemetry: none
 
